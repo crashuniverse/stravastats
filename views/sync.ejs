@@ -1,0 +1,74 @@
+<%- include('partials/header') %>
+
+<div class="page-header">
+    <div class="page-header-left">
+        <h1 class="page-title">Sync</h1>
+        <p class="page-subtitle">Pull your latest Strava activities into the local database.</p>
+    </div>
+</div>
+
+<% if (syncError) { %>
+    <div class="alert alert--error"><%= syncError %></div>
+<% } %>
+<% if (result) { %>
+    <div class="alert alert--success">
+        Sync complete — <strong><%= result.inserted %></strong> activities updated across <strong><%= result.pages %></strong> page<%= result.pages !== 1 ? 's' : '' %>.
+    </div>
+<% } %>
+
+<div class="sync-stats">
+    <div class="sync-stat">
+        <div class="sync-stat-value"><%= stats.total %></div>
+        <div class="sync-stat-label">Total Activities</div>
+    </div>
+    <div class="sync-stat">
+        <div class="sync-stat-value"><%= stats.newest ? new Date(stats.newest).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—' %></div>
+        <div class="sync-stat-label">Most Recent</div>
+    </div>
+    <div class="sync-stat">
+        <div class="sync-stat-value"><%= stats.oldest ? new Date(stats.oldest).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—' %></div>
+        <div class="sync-stat-label">Oldest</div>
+    </div>
+    <div class="sync-stat">
+        <div class="sync-stat-value"><%= stats.lastSync ? new Date(stats.lastSync).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—' %></div>
+        <div class="sync-stat-label">Last Synced</div>
+    </div>
+</div>
+
+<% if (stats.byType && stats.byType.length > 0) { %>
+<div class="type-breakdown">
+    <h3 class="type-breakdown-title">By Type</h3>
+    <div class="type-breakdown-list">
+        <% stats.byType.forEach(t => { %>
+        <div class="type-breakdown-row">
+            <span class="badge type-<%= t.label.toLowerCase().replace(/\s+/g,'-') %>"><%= t.label %></span>
+            <span class="type-count"><%= t.count %></span>
+        </div>
+        <% }); %>
+    </div>
+</div>
+<% } %>
+
+<div class="sync-actions">
+    <div class="sync-action-card">
+        <h3>Incremental Sync</h3>
+        <p>Fetches only activities newer than the most recent one in the database. Fast and API-efficient.</p>
+        <form method="POST" action="/sync">
+            <input type="hidden" name="fullSync" value="0">
+            <button type="submit" class="btn btn--primary">Sync New Activities</button>
+        </form>
+    </div>
+    <div class="sync-action-card">
+        <h3>Full Sync</h3>
+        <p>Re-fetches all activities from the beginning of your Strava history. Makes many API calls.</p>
+        <form method="POST" action="/sync">
+            <input type="hidden" name="fullSync" value="1">
+            <button type="submit" class="btn btn--ghost">Full Re-sync</button>
+        </form>
+    </div>
+</div>
+
+<p class="sync-note">Strava rate-limits API requests. Incremental sync is recommended for regular use. The local database is stored in <code>data/strava.db</code>.</p>
+
+<%- include('partials/footer') %>
+

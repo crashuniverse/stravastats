@@ -7,12 +7,16 @@
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    <header>
-        <nav>
-            <div class="logo">StravaStats</div>
-            <ul>
-                <li><a href="/">Home</a></li>
-            </ul>
+    <header class="site-header">
+        <nav class="nav">
+            <a href="/" class="nav-logo">StravaStats</a>
+            <div class="nav-links">
+                <% if (locals.user) { %>
+                    <a href="/" class="nav-link<%= locals.title === 'Strava Stats Dashboard' ? ' nav-link--active' : '' %>">Activities</a>
+                    <a href="/sync" class="nav-link<%= locals.title === 'Sync Activities' ? ' nav-link--active' : '' %>">Sync</a>
+                    <a href="/auth/logout" class="nav-link nav-link--muted">Logout</a>
+                <% } %>
+            </div>
         </nav>
     </header>
-    <main>
+    <main class="main">

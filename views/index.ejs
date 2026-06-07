@@ -1,8 +1,135 @@
 <%- include('partials/header') %>
 
-<div class="container">
-    <h1><%= message %></h1>
-    <p>This is the starting point for your Strava integration.</p>
+<% if (!user) { %>
+<div class="landing">
+    <div class="landing-inner">
+        <h1 class="landing-title">Your Strava activities,<br>beautifully organised.</h1>
+        <p class="landing-sub">Connect once, explore your training data anytime — no third-party dashboards required.</p>
+        <a href="/auth/strava" class="btn btn--primary">Connect with Strava</a>
+    </div>
+</div>
+<% } else { %>
+
+<div class="page-header">
+    <div class="page-header-left">
+        <div class="user-profile">
+            <img src="<%= user.profile %>" alt="<%= user.firstname %>" class="avatar">
+            <div>
+                <div class="user-name"><%= user.firstname %> <%= user.lastname %></div>
+                <% if (user.city || user.state) { %>
+                <div class="user-location"><%= [user.city, user.state].filter(Boolean).join(', ') %></div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+    <% if (dbStats) { %>
+    <div class="page-header-right">
+        <span class="stat-pill"><%= dbStats.total %> activities</span>
+    </div>
+    <% } %>
 </div>
 
+<% if (activities && activities.length > 0) { %>
+    <div class="activities-section">
+        <div class="section-header">
+            <h2 class="section-title">Activities</h2>
+            <% if (pagination) { %>
+            <span class="pagination-meta"><%= pagination.from %>–<%= pagination.to %> of <%= pagination.total %></span>
+            <% } %>
+        </div>
+
+        <div class="activities-list">
+            <% activities.forEach(a => { %>
+                <%
+                    const hours   = Math.floor(a.moving_time / 3600);
+                    const minutes = Math.floor((a.moving_time % 3600) / 60);
+                    const seconds = a.moving_time % 60;
+                    const timeStr = (hours > 0 ? hours + 'h ' : '') + minutes + 'm ' + seconds + 's';
+                    const isRun   = a.type === 'Run' || (a.sport_type && a.sport_type.toLowerCase().includes('run'));
+                    const paceKm  = isRun && a.moving_time && a.distance
+                        ? Math.floor((a.moving_time / (a.distance / 1000)) / 60) + ':' +
+                          String(Math.round((a.moving_time / (a.distance / 1000)) % 60)).padStart(2, '0')
+                        : null;
+                    const typeSlug = (a.sport_type || a.type || 'other').toLowerCase().replace(/\s+/g, '-');
+                %>
+                <div class="activity-row">
+                    <div class="activity-row-left">
+                        <div class="activity-row-meta">
+                            <span class="activity-date">
+                                <%= new Date(a.start_date_local || a.start_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) %>
+                            </span>
+                            <span class="badge type-<%= typeSlug %>"><%= a.sport_type || a.type || 'Activity' %></span>
+                        </div>
+                        <div class="activity-name"><%= a.name %></div>
+                    </div>
+                    <div class="activity-row-stats">
+                        <% if (a.distance) { %>
+                        <div class="stat-item">
+                            <span class="stat-label">Distance</span>
+                            <span class="stat-value"><%= (a.distance / 1000).toFixed(2) %> km</span>
+                        </div>
+                        <% } %>
+                        <% if (a.moving_time) { %>
+                        <div class="stat-item">
+                            <span class="stat-label">Time</span>
+                            <span class="stat-value"><%= timeStr %></span>
+                        </div>
+                        <% } %>
+                        <% if (a.total_elevation_gain != null) { %>
+                        <div class="stat-item">
+                            <span class="stat-label">Elevation</span>
+                            <span class="stat-value"><%= Math.round(a.total_elevation_gain) %> m</span>
+                        </div>
+                        <% } %>
+                        <% if (paceKm) { %>
+                        <div class="stat-item">
+                            <span class="stat-label">Pace</span>
+                            <span class="stat-value"><%= paceKm %>/km</span>
+                        </div>
+                        <% } %>
+                        <% if (a.average_heartrate) { %>
+                        <div class="stat-item">
+                            <span class="stat-label">Avg HR</span>
+                            <span class="stat-value"><%= Math.round(a.average_heartrate) %> bpm</span>
+                        </div>
+                        <% } %>
+                        <% if (a.average_watts) { %>
+                        <div class="stat-item">
+                            <span class="stat-label">Power</span>
+                            <span class="stat-value"><%= Math.round(a.average_watts) %> W</span>
+                        </div>
+                        <% } %>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+
+        <% if (pagination && pagination.totalPages > 1) { %>
+        <div class="pagination">
+            <% if (pagination.hasPrev) { %>
+                <a href="/?page=<%= pagination.page - 1 %>" class="pagination-btn">&larr; Previous</a>
+            <% } else { %>
+                <span class="pagination-btn pagination-btn--disabled">&larr; Previous</span>
+            <% } %>
+            <span class="pagination-pages">Page <%= pagination.page %> of <%= pagination.totalPages %></span>
+            <% if (pagination.hasNext) { %>
+                <a href="/?page=<%= pagination.page + 1 %>" class="pagination-btn">Next &rarr;</a>
+            <% } else { %>
+                <span class="pagination-btn pagination-btn--disabled">Next &rarr;</span>
+            <% } %>
+        </div>
+        <% } %>
+    </div>
+<% } else if (dbStats && dbStats.total === 0) { %>
+    <div class="empty-state">
+        <p>No activities synced yet.</p>
+        <a href="/sync" class="btn btn--primary">Sync from Strava</a>
+    </div>
+<% } %>
+
+<% } %>
+
 <%- include('partials/footer') %>
+
+
+
